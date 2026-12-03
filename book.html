@@ -163,6 +163,7 @@
         ? 'Your booking is ready for ' + d.registered + (d.registered === 1 ? ' guest' : ' guests') + ', as you registered.'
         : 'Choose how many guests are coming.';
       if (d.early) { $('badge').textContent = 'EARLY BIRD · UNTIL ' + d.earlyEnds.toUpperCase(); $('badge').classList.remove('hidden'); }
+      else { $('badge').textContent = 'END OF YEAR DISCOUNT · ONLY 20 TICKETS LEFT'; $('badge').classList.remove('hidden'); }
       render();
       show('book');
     }).catch(function(){ fail('We could not load your booking. Please try again in a minute.'); });
