@@ -96,7 +96,7 @@ fbq('track','PageView');
       <p class="muted" style="margin:10px 0 0"><b>📅 Monday, 25 January 2027 · Boarding 5:00 PM</b><br>📍 Gate 3, Dubai Harbour · Berth AA22</p>
       <div id="badge" class="badge hidden"></div>
       <div class="value">
-        <div class="vp" id="valueprice">End of Year Discount: AED 300 per guest (was AED 600) · Teams of 3+: AED 200 each</div>
+        <div class="vp" id="valueprice"></div>
         <ul>
           <li>Live hair demonstrations up close</li>
           <li>ESTEL's own space on board</li>
@@ -189,9 +189,9 @@ fbq('track','PageView');
 
   function render(){
     qty = Math.max(1, Math.min(qty, info.max));
-    $('valueprice').textContent = info.early
+    $('valueprice').innerHTML = info.early
       ? aed(info.single) + ' early bird until ' + info.earlyEnds + ', then AED 600 · Teams of ' + info.teamMin + '+: ' + aed(info.team) + ' each'
-      : 'End of Year Discount: ' + aed(info.single) + ' per guest (was AED 600) · Teams of ' + info.teamMin + '+: ' + aed(info.team) + ' each';
+      : '<div style="background:#e8f5e9;border-radius:10px;padding:12px 14px;color:#1e7e34">End of Year Discount: ' + aed(info.single) + ' per guest &nbsp;<span style="color:#d93025;text-decoration:line-through">AED 600</span><br><span style="font-weight:400;font-size:14px">Teams of ' + info.teamMin + '+: ' + aed(info.team) + ' each · Only 20 tickets left</span></div>';
     var unit = unitFor(qty), team = !info.code && unit === info.team && info.team !== info.single;
     $('num').textContent = qty;
     $('guests').textContent = qty === 1 ? '1 guest' : qty + ' guests';

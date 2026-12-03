@@ -71,6 +71,7 @@
       <p class="hi" id="hi"></p>
       <div class="muted" id="intro"></div>
       <div id="badge" class="badge hidden"></div>
+      <div id="eoy" class="hidden"><div style="background:#e8f5e9;border-radius:10px;padding:12px 14px;margin-top:14px;color:#1e7e34;font:700 15px/1.4 'Space Grotesk',Arial,sans-serif">End of Year Discount: AED 300 per guest &nbsp;<span style="color:#d93025;text-decoration:line-through">AED 600</span><br><span style="font-weight:400;font-size:14px">Teams of 3+: AED 200 each · Only 20 tickets left</span></div></div>
 
       <div class="label">NUMBER OF GUESTS</div>
       <div class="qty">
@@ -163,7 +164,7 @@
         ? 'Your booking is ready for ' + d.registered + (d.registered === 1 ? ' guest' : ' guests') + ', as you registered.'
         : 'Choose how many guests are coming.';
       if (d.early) { $('badge').textContent = 'EARLY BIRD · UNTIL ' + d.earlyEnds.toUpperCase(); $('badge').classList.remove('hidden'); }
-      else { $('badge').textContent = 'END OF YEAR DISCOUNT · ONLY 20 TICKETS LEFT'; $('badge').classList.remove('hidden'); }
+      else { $('badge').textContent = 'END OF YEAR DISCOUNT · ONLY 20 TICKETS LEFT'; $('badge').classList.remove('hidden'); $('eoy').classList.remove('hidden'); }
       render();
       show('book');
     }).catch(function(){ fail('We could not load your booking. Please try again in a minute.'); });
