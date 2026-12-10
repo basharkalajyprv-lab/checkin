@@ -202,7 +202,7 @@ fbq('track','PageView');
     $('was').classList.toggle('hidden', !(team || (info.code && unit < info.single)));
     $('total').textContent = aed(unit * qty);
     var note = $('note');
-    if (info.code) { note.className = 'note good'; note.textContent = 'Code ' + info.code.code + ' ✓  You save ' + aed((info.single - unit) * qty) + '.'; }
+    if (info.code) { note.className = 'note good'; var sv = (info.single - unit) * qty; note.textContent = 'Code ' + info.code.code + ' ✓' + (sv > 0 ? '  You save ' + aed(sv) + '.' : ''); }
     else if (team) { note.className = 'note good'; note.textContent = 'Team price ✓  You save ' + aed((info.single - info.team) * qty) + '.'; }
     else if (info.team !== info.single) { note.className = 'note warn'; note.textContent = 'Team price from ' + info.teamMin + ' guests: ' + aed(info.team) + ' each.'; }
     else { note.className = 'note hidden'; }
@@ -224,7 +224,7 @@ fbq('track','PageView');
     if (!c) { if (info) { info.code = null; render(); } $('codemsg').className = 'note hidden'; return; }
     codeMsg(true, 'Checking code…');
     call({ api: 'book', code: c }).then(function(d){
-      if (d && d.kind === 'book' && d.code) { info = d; codeMsg(true, d.code.pct + '% off applied ✓'); render(); px('CustomizeProduct', { content_name: 'Code ' + c }); }
+      if (d && d.kind === 'book' && d.code) { info = d; codeMsg(true, d.code.pct >= 1 ? d.code.pct + '% off applied ✓' : 'Code applied ✓'); render(); px('CustomizeProduct', { content_name: 'Code ' + c }); }
       else { CODE = ''; if (info) { info.code = null; render(); } codeMsg(false, 'This code is not valid.'); }
     }).catch(function(){ codeMsg(false, 'Could not check the code. Please try again.'); });
   }
@@ -241,7 +241,7 @@ fbq('track','PageView');
     call(CODE ? { api: 'book', code: CODE } : { api: 'book' }).then(function(d){
       if (d && d.kind === 'badcode') { CODE = ''; codeMsg(false, 'This code is not valid.'); return call({ api: 'book' }).then(function(x){ if (x && x.kind === 'book') { info = x; badge(); render(); } }); }
       if (!d || d.kind !== 'book') return fail((d && d.message) || 'Booking is not open right now.');
-      if (d.code) codeMsg(true, d.code.pct + '% off applied ✓');
+      if (d.code) codeMsg(true, d.code.pct >= 1 ? d.code.pct + '% off applied ✓' : 'Code applied ✓');
       if (d.left <= 0) return fail('Sorry, the yacht is fully booked.');
       info = d; badge(); render();
     }).catch(function(){ /* keep the form usable; api=join checks the price */ });
