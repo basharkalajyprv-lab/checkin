@@ -140,7 +140,7 @@
       $('was').textContent = aed(info.promo.was);
       $('was').classList.remove('hidden');
       note.className = 'note good';
-      note.textContent = 'Promo code ' + info.promo.code + ' ✓  You save ' + aed(info.promo.was - info.promo.price) + '.';
+      note.textContent = 'Promo code ' + info.promo.code + ' ✓  You save ' + aed((info.promo.was - info.promo.price) * qty) + '.';
     } else if (team) {
       note.className = 'note good';
       note.textContent = 'Team price ✓  You save ' + aed((info.single - info.team) * qty) + '.';
