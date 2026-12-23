@@ -71,7 +71,7 @@
       <p class="hi" id="hi"></p>
       <div class="muted" id="intro"></div>
       <div id="badge" class="badge hidden"></div>
-      <div id="eoy" class="hidden"><div style="background:#e8f5e9;border-radius:10px;padding:12px 14px;margin-top:14px;color:#1e7e34;font:700 15px/1.4 'Space Grotesk',Arial,sans-serif">End of Year Discount: AED 300 per guest &nbsp;<span style="color:#d93025;text-decoration:line-through">AED 600</span><br><span style="font-weight:400;font-size:14px">Every ticket AED 300 · Only 20 tickets left</span></div></div>
+      <div id="eoy" class="hidden"><div style="background:#e8f5e9;border-radius:10px;padding:12px 14px;margin-top:14px;color:#1e7e34;font:700 15px/1.4 'Space Grotesk',Arial,sans-serif">End of Year Discount: AED 300 per guest &nbsp;<span style="color:#d93025;text-decoration:line-through">AED 600</span><br><span style="font-weight:400;font-size:14px"><span id="eoyline">Every ticket AED 300</span> · Only 20 tickets left</span></div></div>
 
       <div class="label">NUMBER OF GUESTS</div>
       <div class="qty">
@@ -144,7 +144,8 @@
       note.textContent = 'Promo code ' + info.promo.code + ' ✓  You save ' + aed((info.promo.was - info.promo.price) * qty) + '.';
     } else if (team) {
       note.className = 'note good';
-      note.textContent = 'Team price ✓  You save ' + aed((info.single - info.team) * qty) + '.';
+      if (!info.early) $('was').textContent = aed(BASE);
+      note.textContent = 'Your team price ✓  You save ' + aed(((info.early ? info.single : BASE) - unit) * qty) + '.';
     } else if (!info.early && unit < BASE) {
       $('was').textContent = aed(BASE);
       $('was').classList.remove('hidden');
@@ -171,7 +172,7 @@
         : 'Choose how many guests are coming.';
       if (d.early) { $('badge').textContent = 'EARLY BIRD · UNTIL ' + d.earlyEnds.toUpperCase(); $('badge').classList.remove('hidden'); }
       else if (d.promo) { $('badge').textContent = 'YOUR PERSONAL PRICE'; $('badge').classList.remove('hidden'); }
-      else { $('badge').textContent = 'END OF YEAR DISCOUNT · ONLY 20 TICKETS LEFT'; $('badge').classList.remove('hidden'); $('eoy').classList.remove('hidden'); }
+      else { $('badge').textContent = 'END OF YEAR DISCOUNT · ONLY 20 TICKETS LEFT'; $('badge').classList.remove('hidden'); $('eoy').classList.remove('hidden'); if (d.team < d.single) $('eoyline').textContent = 'Your team price: ' + aed(d.team) + ' each when you book ' + Math.max(d.teamMin, d.registered); }
       render();
       show('book');
     }).catch(function(){ fail('We could not load your booking. Please try again in a minute.'); });
