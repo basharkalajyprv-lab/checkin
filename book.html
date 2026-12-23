@@ -71,7 +71,7 @@
       <p class="hi" id="hi"></p>
       <div class="muted" id="intro"></div>
       <div id="badge" class="badge hidden"></div>
-      <div id="eoy" class="hidden"><div style="background:#e8f5e9;border-radius:10px;padding:12px 14px;margin-top:14px;color:#1e7e34;font:700 15px/1.4 'Space Grotesk',Arial,sans-serif">End of Year Discount: AED 300 per guest &nbsp;<span style="color:#d93025;text-decoration:line-through">AED 600</span><br><span style="font-weight:400;font-size:14px">Teams of 3+: AED 200 each · Only 20 tickets left</span></div></div>
+      <div id="eoy" class="hidden"><div style="background:#e8f5e9;border-radius:10px;padding:12px 14px;margin-top:14px;color:#1e7e34;font:700 15px/1.4 'Space Grotesk',Arial,sans-serif">End of Year Discount: AED 300 per guest &nbsp;<span style="color:#d93025;text-decoration:line-through">AED 600</span><br><span style="font-weight:400;font-size:14px">Every ticket AED 300 · Only 20 tickets left</span></div></div>
 
       <div class="label">NUMBER OF GUESTS</div>
       <div class="qty">
@@ -122,6 +122,7 @@
     return fetch(url, { credentials: 'omit', cache: 'no-store' }).then(function(r){ return r.json(); });
   }
 
+  var BASE = 600; // normal ticket price, shown crossed out next to the End of Year price
   function teamNeed(){ return Math.max(info.teamMin, info.registered || 0); }
   function unitFor(q){ return info.promo ? info.promo.price : q >= teamNeed() ? info.team : info.single; }
 
@@ -144,7 +145,12 @@
     } else if (team) {
       note.className = 'note good';
       note.textContent = 'Team price ✓  You save ' + aed((info.single - info.team) * qty) + '.';
-    } else if (info.registered >= info.teamMin && qty < info.registered) {
+    } else if (!info.early && unit < BASE) {
+      $('was').textContent = aed(BASE);
+      $('was').classList.remove('hidden');
+      note.className = 'note good';
+      note.textContent = 'End of Year Discount ✓  You save ' + aed((BASE - unit) * qty) + '.';
+    } else if (info.team < info.single && info.registered >= info.teamMin && qty < info.registered) {
       note.className = 'note warn';
       note.textContent = 'Team price applies when you book all ' + info.registered + ' guests (' + aed(info.team) + ' each).';
     } else {

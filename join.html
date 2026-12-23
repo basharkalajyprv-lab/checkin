@@ -170,7 +170,7 @@ fbq('track','PageView');
   var EARLY_END = Date.parse('2026-11-28T12:00:00+04:00');
   var DEFAULT_INFO = Date.now() < EARLY_END
     ? { kind: 'book', single: 500, team: 450, teamMin: 3, max: 20, left: 250, early: true, earlyEnds: '28 Nov' }
-    : { kind: 'book', single: 300, team: 200, teamMin: 3, max: 20, left: 250, early: false, earlyEnds: '' };
+    : { kind: 'book', single: 300, team: 300, teamMin: 3, max: 20, left: 250, early: false, earlyEnds: '' };
 
   function $(id){ return document.getElementById(id); }
   function px(name, data){ try { if (window.fbq) fbq('track', name, data); } catch (e) {} }
@@ -182,6 +182,7 @@ fbq('track','PageView');
     return fetch(url, { credentials: 'omit', cache: 'no-store' }).then(function(r){ return r.json(); });
   }
   function fill(sel, list){ list.forEach(function(v){ var o = document.createElement('option'); o.value = o.textContent = v; sel.appendChild(o); }); }
+  var BASE = 600; // normal ticket price, shown crossed out next to the End of Year price
   function unitFor(q){
     if (info.code) return q >= info.teamMin ? Math.min(info.code.price, info.team) : info.code.price;
     return q >= info.teamMin ? info.team : info.single;
@@ -191,7 +192,7 @@ fbq('track','PageView');
     qty = Math.max(1, Math.min(qty, info.max));
     $('valueprice').innerHTML = info.early
       ? aed(info.single) + ' early bird until ' + info.earlyEnds + ', then AED 600 · Teams of ' + info.teamMin + '+: ' + aed(info.team) + ' each'
-      : '<div style="background:#e8f5e9;border-radius:10px;padding:12px 14px;color:#1e7e34">End of Year Discount: ' + aed(info.single) + ' per guest &nbsp;<span style="color:#d93025;text-decoration:line-through">AED 600</span><br><span style="font-weight:400;font-size:14px">Teams of ' + info.teamMin + '+: ' + aed(info.team) + ' each · Only 20 tickets left</span></div>';
+      : '<div style="background:#e8f5e9;border-radius:10px;padding:12px 14px;color:#1e7e34">End of Year Discount: ' + aed(info.single) + ' per guest &nbsp;<span style="color:#d93025;text-decoration:line-through">AED 600</span><br><span style="font-weight:400;font-size:14px">Every ticket ' + aed(info.single) + ' · Only 20 tickets left</span></div>';
     var unit = unitFor(qty), team = !info.code && unit === info.team && info.team !== info.single;
     $('num').textContent = qty;
     $('guests').textContent = qty === 1 ? '1 guest' : qty + ' guests';
@@ -204,6 +205,10 @@ fbq('track','PageView');
     var note = $('note');
     if (info.code) { note.className = 'note good'; var sv = (info.single - unit) * qty; note.textContent = 'Code ' + info.code.code + ' ✓' + (sv > 0 ? '  You save ' + aed(sv) + '.' : ''); }
     else if (team) { note.className = 'note good'; note.textContent = 'Team price ✓  You save ' + aed((info.single - info.team) * qty) + '.'; }
+    else if (!info.early && unit < BASE) {
+      $('was').textContent = aed(BASE); $('was').classList.remove('hidden');
+      note.className = 'note good'; note.textContent = 'End of Year Discount ✓  You save ' + aed((BASE - unit) * qty) + '.';
+    }
     else if (info.team !== info.single) { note.className = 'note warn'; note.textContent = 'Team price from ' + info.teamMin + ' guests: ' + aed(info.team) + ' each.'; }
     else { note.className = 'note hidden'; }
   }
