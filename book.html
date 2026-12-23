@@ -172,7 +172,7 @@
         : 'Choose how many guests are coming.';
       if (d.early) { $('badge').textContent = 'EARLY BIRD · UNTIL ' + d.earlyEnds.toUpperCase(); $('badge').classList.remove('hidden'); }
       else if (d.promo) { $('badge').textContent = 'YOUR PERSONAL PRICE'; $('badge').classList.remove('hidden'); }
-      else { $('badge').textContent = 'END OF YEAR DISCOUNT · ONLY 20 TICKETS LEFT'; $('badge').classList.remove('hidden'); $('eoy').classList.remove('hidden'); if (d.team < d.single) $('eoyline').textContent = 'Your team price: ' + aed(d.team) + ' each when you book ' + Math.max(d.teamMin, d.registered); }
+      else if (d.single < BASE) { $('badge').textContent = 'END OF YEAR DISCOUNT · ONLY 20 TICKETS LEFT'; $('badge').classList.remove('hidden'); $('eoy').classList.remove('hidden'); if (d.team < d.single) $('eoyline').textContent = 'Your team price: ' + aed(d.team) + ' each when you book ' + Math.max(d.teamMin, d.registered); }
       render();
       show('book');
     }).catch(function(){ fail('We could not load your booking. Please try again in a minute.'); });

@@ -168,9 +168,12 @@ fbq('track','PageView');
   var info = null, qty = 1, CODE = (qs.get('code') || '').trim().toUpperCase();
   // Shown at once so the form never waits for the server; api=book updates it, api=join stays the source of truth.
   var EARLY_END = Date.parse('2026-11-28T12:00:00+04:00');
+  var EOY_END = Date.parse('2027-01-01T00:00:00+04:00'); // after this: AED 600, teams of 3+ AED 500
   var DEFAULT_INFO = Date.now() < EARLY_END
     ? { kind: 'book', single: 500, team: 450, teamMin: 3, max: 20, left: 250, early: true, earlyEnds: '28 Nov' }
-    : { kind: 'book', single: 300, team: 300, teamMin: 3, max: 20, left: 250, early: false, earlyEnds: '' };
+    : Date.now() < EOY_END
+    ? { kind: 'book', single: 300, team: 300, teamMin: 3, max: 20, left: 250, early: false, earlyEnds: '' }
+    : { kind: 'book', single: 600, team: 500, teamMin: 3, max: 20, left: 250, early: false, earlyEnds: '' };
 
   function $(id){ return document.getElementById(id); }
   function px(name, data){ try { if (window.fbq) fbq('track', name, data); } catch (e) {} }
@@ -192,6 +195,8 @@ fbq('track','PageView');
     qty = Math.max(1, Math.min(qty, info.max));
     $('valueprice').innerHTML = info.early
       ? aed(info.single) + ' early bird until ' + info.earlyEnds + ', then AED 600 · Teams of ' + info.teamMin + '+: ' + aed(info.team) + ' each'
+      : info.single >= BASE
+      ? aed(info.single) + ' per guest · Teams of ' + info.teamMin + '+: ' + aed(info.team) + ' each'
       : '<div style="background:#e8f5e9;border-radius:10px;padding:12px 14px;color:#1e7e34">End of Year Discount: ' + aed(info.single) + ' per guest &nbsp;<span style="color:#d93025;text-decoration:line-through">AED 600</span><br><span style="font-weight:400;font-size:14px">Every ticket ' + aed(info.single) + ' · Only 20 tickets left</span></div>';
     var unit = unitFor(qty), team = !info.code && unit === info.team && info.team !== info.single;
     $('num').textContent = qty;
@@ -218,7 +223,8 @@ fbq('track','PageView');
 
   function badge(){
     if (info.early && info.earlyEnds) { $('badge').textContent = 'EARLY BIRD · UNTIL ' + info.earlyEnds.toUpperCase(); $('badge').classList.remove('hidden'); }
-    else { $('badge').textContent = 'END OF YEAR DISCOUNT · ONLY 20 TICKETS LEFT'; $('badge').classList.remove('hidden'); }
+    else if (info.single < BASE) { $('badge').textContent = 'END OF YEAR DISCOUNT · ONLY 20 TICKETS LEFT'; $('badge').classList.remove('hidden'); }
+    else { $('badge').classList.add('hidden'); }
   }
 
   function codeMsg(ok, msg){ var m = $('codemsg'); m.className = 'note ' + (ok ? 'good' : 'warn'); m.textContent = msg; }
