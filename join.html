@@ -182,21 +182,18 @@ fbq('track','PageView');
   function px(name, data){ try { if (window.fbq) fbq('track', name, data); } catch (e) {} }
   // Visitor-step events. Only counts, totals and fixed labels are sent, never anything the visitor types.
   function pxc(name, data){ try { if (window.fbq) fbq('trackCustom', name, data); } catch (e) {} }
+  var STEPS = 'https://docs.google.com/forms/d/e/1FAIpQLSe1PD0N2rvDYIsuB4MxlgKu5tvpmpw87-YCRx0Ui_Ez8pN5iA/formResponse';
   var stVisit = '', stDevice = '', stDone = {};
   function rid(){ return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
   function keep(k, v){ try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) {} return v || ''; }
-  function stepSend(u, n){ // runs in the background; if the counter is busy it tries again, up to 3 times
-    fetch(u, { credentials: 'omit', cache: 'no-store', keepalive: true }).then(function(r){ return r.json(); }).then(function(d){
-      if (d && d.kind === 'busy' && n < 3) setTimeout(function(){ stepSend(u, n + 1); }, 3000 + Math.random() * 6000);
-    }).catch(function(){});
-  }
   function step(name, detail){
     try {
       if (!stVisit || (stDone[name] && name !== 'error')) return;
       stDone[name] = 1;
-      var u = API + '?' + new URLSearchParams({ api: 'step', s: name, v: stVisit, u: stDevice, d: detail || '',
-        m: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Phone' : 'Computer', l: (navigator.language || '').slice(0, 2) }).toString();
-      stepSend(u, 0);
+      // Goes to a separate Google Form with its own sheet, never to the ticket system.
+      var line = [stVisit, stDevice, name, detail || '', /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Phone' : 'Computer',
+        (navigator.language || '').slice(0, 2).toLowerCase()].join('|');
+      fetch(STEPS, { method: 'POST', mode: 'no-cors', credentials: 'omit', keepalive: true, body: new URLSearchParams({ 'entry.64399577': line }) }).catch(function(){});
     } catch (e) {}
   }
   function stepsStart(){
