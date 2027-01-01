@@ -165,6 +165,9 @@ fbq('track','PageView');
   var BASES = ['Dubai','Abu Dhabi or elsewhere in the UAE','Elsewhere in the GCC',"Outside the region — I'd travel for it"];
   var qs = new URLSearchParams(location.search);
   var SRC = qs.get('utm_source') || qs.get('src') || 'Booking page';
+  // 24Beauty link only (?src=24beauty): counts the steps of each visit in our own sheet. Nothing typed is ever sent.
+  var B24 = (qs.get('src') || '').trim().toLowerCase() === '24beauty';
+  if (B24) SRC = '24beauty';
   var info = null, qty = 1, CODE = (qs.get('code') || '').trim().toUpperCase();
   // Shown at once so the form never waits for the server; api=book updates it, api=join stays the source of truth.
   var EARLY_END = Date.parse('2026-11-28T12:00:00+04:00');
@@ -179,8 +182,34 @@ fbq('track','PageView');
   function px(name, data){ try { if (window.fbq) fbq('track', name, data); } catch (e) {} }
   // Visitor-step events. Only counts, totals and fixed labels are sent, never anything the visitor types.
   function pxc(name, data){ try { if (window.fbq) fbq('trackCustom', name, data); } catch (e) {} }
+  var stVisit = '', stDevice = '', stDone = {};
+  function rid(){ return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
+  function keep(k, v){ try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) {} return v || ''; }
+  function step(name, detail){
+    try {
+      if (!stVisit || (stDone[name] && name !== 'error')) return;
+      stDone[name] = 1;
+      var u = API + '?' + new URLSearchParams({ api: 'step', s: name, v: stVisit, u: stDevice, d: detail || '',
+        m: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Phone' : 'Computer', l: (navigator.language || '').slice(0, 2) }).toString();
+      fetch(u, { mode: 'no-cors', credentials: 'omit', cache: 'no-store', keepalive: true }).catch(function(){});
+    } catch (e) {}
+  }
+  function stepsStart(){
+    try {
+      if (qs.get('done')) { // back from Stripe on the same phone
+        var old = keep('b24visit').split('|');
+        if (old.length === 3 && Date.now() - Number(old[2]) < 7200000) { stVisit = old[0]; stDevice = old[1]; step('paid'); keep('b24visit', '-'); }
+        return;
+      }
+      if (!B24) return;
+      stDevice = keep('b24device') || keep('b24device', rid());
+      stVisit = rid();
+      step('open');
+      document.querySelectorAll('a.wa').forEach(function(a){ a.addEventListener('click', function(){ step('whatsapp'); }); });
+    } catch (e) {}
+  }
   function order(){ try { return { num_items: qty, value: unitFor(qty) * qty, currency: 'AED' }; } catch (e) { return {}; } }
-  function payErr(field, msg){ pxc('PayFormError', { field: field }); return err(msg); }
+  function payErr(field, msg){ pxc('PayFormError', { field: field }); step('error', field); return err(msg); }
   function show(id){ ['loading','book','done','error'].forEach(function(x){ $(x).classList.toggle('hidden', x !== id); }); }
   function fail(msg){ $('errmsg').textContent = msg; show('error'); }
   function aed(n){ return 'AED ' + Number(n).toLocaleString('en-US'); }
@@ -262,7 +291,7 @@ fbq('track','PageView');
     }).catch(function(){ /* keep the form usable; api=join checks the price */ });
   }
 
-  $('cta').onclick = function(){ pxc('BookButtonClick'); $('name').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  $('cta').onclick = function(){ pxc('BookButtonClick'); step('book'); $('name').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 
   var leadSent = false;
   $('book').addEventListener('focusin', function(e){
@@ -270,17 +299,19 @@ fbq('track','PageView');
     if (leadSent || !/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) || t.type === 'checkbox') return;
     leadSent = true;
     px('Lead', { content_name: 'Form started' });
+    step('form');
   });
 
   var qtyTimer = null, qtySent = 1;
   function qtyChanged(){
     clearTimeout(qtyTimer);
-    qtyTimer = setTimeout(function(){ if (qty === qtySent) return; qtySent = qty; pxc('TicketCountChange', order()); }, 1500);
+    qtyTimer = setTimeout(function(){ if (qty === qtySent) return; qtySent = qty; pxc('TicketCountChange', order()); step('guests', String(qty)); }, 1500);
   }
   $('minus').onclick = function(){ if (qty > 1) { qty--; render(); qtyChanged(); } };
   $('plus').onclick = function(){ if (qty < info.max) { qty++; render(); qtyChanged(); } };
   $('pay').onclick = function(){
     pxc('PayClick', order());
+    step('pay', String(qty));
     var v = function(id){ return $(id).value.trim(); };
     if (!v('name')) return payErr('name', 'Please enter your name.');
     if (v('phone').replace(/\D/g,'').length < 8) return payErr('phone', 'Please enter your WhatsApp number.');
@@ -291,6 +322,7 @@ fbq('track','PageView');
            email: v('email'), ig: v('ig'), topics: v('topics'), q: qty, consent: '1', src: CODE ? 'Code ' + CODE : SRC, code: (info && info.code) ? info.code.code : '' }).then(function(d){
       if (d.kind === 'pay' && d.url) {
         px('InitiateCheckout', { num_items: qty, value: unitFor(qty) * qty, currency: 'AED' });
+        step('checkout', String(qty)); if (stVisit) keep('b24visit', stVisit + '|' + stDevice + '|' + Date.now());
         setTimeout(function(){ location.href = d.url; }, 300);
         return;
       }
@@ -311,6 +343,7 @@ fbq('track','PageView');
   } catch (e) {}
 
   start();
+  stepsStart();
 
   try {
     if (window.IntersectionObserver) {
