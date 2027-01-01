@@ -185,13 +185,18 @@ fbq('track','PageView');
   var stVisit = '', stDevice = '', stDone = {};
   function rid(){ return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
   function keep(k, v){ try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) {} return v || ''; }
+  function stepSend(u, n){ // runs in the background; if the counter is busy it tries again, up to 3 times
+    fetch(u, { credentials: 'omit', cache: 'no-store', keepalive: true }).then(function(r){ return r.json(); }).then(function(d){
+      if (d && d.kind === 'busy' && n < 3) setTimeout(function(){ stepSend(u, n + 1); }, 3000 + Math.random() * 6000);
+    }).catch(function(){});
+  }
   function step(name, detail){
     try {
       if (!stVisit || (stDone[name] && name !== 'error')) return;
       stDone[name] = 1;
       var u = API + '?' + new URLSearchParams({ api: 'step', s: name, v: stVisit, u: stDevice, d: detail || '',
         m: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'Phone' : 'Computer', l: (navigator.language || '').slice(0, 2) }).toString();
-      fetch(u, { mode: 'no-cors', credentials: 'omit', cache: 'no-store', keepalive: true }).catch(function(){});
+      stepSend(u, 0);
     } catch (e) {}
   }
   function stepsStart(){
