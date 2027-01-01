@@ -177,6 +177,10 @@ fbq('track','PageView');
 
   function $(id){ return document.getElementById(id); }
   function px(name, data){ try { if (window.fbq) fbq('track', name, data); } catch (e) {} }
+  // Visitor-step events. Only counts, totals and fixed labels are sent, never anything the visitor types.
+  function pxc(name, data){ try { if (window.fbq) fbq('trackCustom', name, data); } catch (e) {} }
+  function order(){ try { return { num_items: qty, value: unitFor(qty) * qty, currency: 'AED' }; } catch (e) { return {}; } }
+  function payErr(field, msg){ pxc('PayFormError', { field: field }); return err(msg); }
   function show(id){ ['loading','book','done','error'].forEach(function(x){ $(x).classList.toggle('hidden', x !== id); }); }
   function fail(msg){ $('errmsg').textContent = msg; show('error'); }
   function aed(n){ return 'AED ' + Number(n).toLocaleString('en-US'); }
@@ -258,7 +262,7 @@ fbq('track','PageView');
     }).catch(function(){ /* keep the form usable; api=join checks the price */ });
   }
 
-  $('cta').onclick = function(){ $('name').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  $('cta').onclick = function(){ pxc('BookButtonClick'); $('name').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 
   var leadSent = false;
   $('book').addEventListener('focusin', function(e){
@@ -268,14 +272,20 @@ fbq('track','PageView');
     px('Lead', { content_name: 'Form started' });
   });
 
-  $('minus').onclick = function(){ if (qty > 1) { qty--; render(); } };
-  $('plus').onclick = function(){ if (qty < info.max) { qty++; render(); } };
+  var qtyTimer = null, qtySent = 1;
+  function qtyChanged(){
+    clearTimeout(qtyTimer);
+    qtyTimer = setTimeout(function(){ if (qty === qtySent) return; qtySent = qty; pxc('TicketCountChange', order()); }, 1500);
+  }
+  $('minus').onclick = function(){ if (qty > 1) { qty--; render(); qtyChanged(); } };
+  $('plus').onclick = function(){ if (qty < info.max) { qty++; render(); qtyChanged(); } };
   $('pay').onclick = function(){
+    pxc('PayClick', order());
     var v = function(id){ return $(id).value.trim(); };
-    if (!v('name')) return err('Please enter your name.');
-    if (v('phone').replace(/\D/g,'').length < 8) return err('Please enter your WhatsApp number.');
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email'))) return err('Please enter a valid email.');
-    if (!$('consent').checked) return err('Please tick the box to be contacted about the event.');
+    if (!v('name')) return payErr('name', 'Please enter your name.');
+    if (v('phone').replace(/\D/g,'').length < 8) return payErr('phone', 'Please enter your WhatsApp number.');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email'))) return payErr('email', 'Please enter a valid email.');
+    if (!$('consent').checked) return payErr('consent', 'Please tick the box to be contacted about the event.');
     var b = $('pay'); b.disabled = true; b.textContent = 'Opening secure payment…';
     call({ api: 'join', name: v('name'), role: v('role'), based: v('based'), salon: v('salon'), phone: v('phone'),
            email: v('email'), ig: v('ig'), topics: v('topics'), q: qty, consent: '1', src: CODE ? 'Code ' + CODE : SRC, code: (info && info.code) ? info.code.code : '' }).then(function(d){
@@ -285,14 +295,25 @@ fbq('track','PageView');
         return;
       }
       b.disabled = false; b.textContent = 'Pay now';
-      err(d.message || 'Something went wrong. Please try again.');
+      payErr('server', d.message || 'Something went wrong. Please try again.');
     }).catch(function(){
       b.disabled = false; b.textContent = 'Pay now';
-      err('Something went wrong. Please try again.');
+      payErr('server', 'Something went wrong. Please try again.');
     });
   };
 
   start();
+
+  try {
+    if (window.IntersectionObserver) {
+      var priceSeen = false;
+      var io = new IntersectionObserver(function(es){
+        if (priceSeen || !es.some(function(x){ return x.isIntersecting && x.intersectionRatio >= 0.99; })) return;
+        priceSeen = true; io.disconnect(); pxc('PriceSeen', order());
+      }, { threshold: [0.99] });
+      io.observe($('total'));
+    }
+  } catch (e) {}
 </script>
 </body>
 </html>
