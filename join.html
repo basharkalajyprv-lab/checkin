@@ -104,7 +104,7 @@ fbq('track','PageView');
           <li>Food, drinks, a party and a DJ</li>
         </ul>
         <button type="button" class="cta" id="cta">Book my ticket</button>
-        <a class="wa" href="https://wa.me/971509247690?text=Hi%20Bashar%2C%20I%20have%20a%20question%20about%20Beauty%20Party%20on%20a%20Yacht" target="_blank" rel="noopener" onclick="try{fbq('track','Contact')}catch(e){}">💬 Questions first? Chat with Bashar on WhatsApp</a>
+        <a class="wa" href="https://wa.me/971509247690?text=Hi%20Bashar%2C%20I%27d%20like%20to%20know%20more%20about%20the%20Beauty%20Party%20on%20a%20Yacht%20before%20I%20book." target="_blank" rel="noopener" onclick="try{fbq('track','Contact')}catch(e){}">💬 Questions first? Chat with Bashar on WhatsApp</a>
       </div>
 
       <div class="f"><label for="name">YOUR NAME</label><input id="name" autocomplete="name"></div>
@@ -140,7 +140,7 @@ fbq('track','PageView');
       <label class="chk"><input type="checkbox" id="consent"><span>I'm happy for Bashar Kalaji to contact me about this event.</span></label>
       <div id="formerr" class="err hidden"></div>
       <button class="pay" id="pay">Pay now</button>
-      <a class="wa" href="https://wa.me/971509247690?text=Hi%20Bashar%2C%20I%20have%20a%20question%20about%20Beauty%20Party%20on%20a%20Yacht" target="_blank" rel="noopener" onclick="try{fbq('track','Contact')}catch(e){}">💬 Not sure yet? Ask Bashar on WhatsApp</a>
+      <a class="wa" href="https://wa.me/971509247690?text=Hi%20Bashar%2C%20I%27d%20like%20to%20know%20more%20about%20the%20Beauty%20Party%20on%20a%20Yacht%20before%20I%20book." target="_blank" rel="noopener" onclick="try{fbq('track','Contact')}catch(e){}">💬 Not sure yet? Ask Bashar on WhatsApp</a>
       <div class="small">Secure payment by Stripe · Card, Apple Pay, Google Pay · Every guest gets their own QR ticket by email</div>
     </div>
 
@@ -301,6 +301,14 @@ fbq('track','PageView');
       payErr('server', 'Something went wrong. Please try again.');
     });
   };
+
+  // WhatsApp question opens ready to send, in Arabic on Arabic phones and in English everywhere else.
+  try {
+    var lang = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+    if (/^ar\b/i.test(lang)) document.querySelectorAll('a.wa').forEach(function(a){
+      a.href = 'https://wa.me/971509247690?text=' + encodeURIComponent('مرحباً بشار، أرغب بالاستفسار أكثر عن حفلة Beauty Party على اليخت قبل الحجز.');
+    });
+  } catch (e) {}
 
   start();
 
